@@ -21,11 +21,12 @@
 #include <stdint.h>
 
 /*
+v0.2.0: replace DebugLog by wl_log
 v0.1.0: first release
 */
 
 #define MajorVer 0
-#define MinorVer 1
+#define MinorVer 2
 #define BuildVer 0
 
 class AppVersion

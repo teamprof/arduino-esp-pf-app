@@ -22,6 +22,9 @@
 #include "../AppVersion.h"
 #include "../util/os.h"
 
+#include "../AppLog.h"
+static const char *TAG = STR(CLASSNAME);
+
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 #if defined ARDUPROF_FREERTOS
@@ -58,15 +61,14 @@ CLASSNAME::CLASSNAME() :
                                    [](TimerHandle_t xTimer)
                                    {
                                         getInstance().postEvent(EventSystem, SysSoftwareTimer, 0, (uint32_t)xTimer);
-                                   }),
+                                   })
 #elif defined ARDUPROF_MBED
                          ardumbedos::MessageBus(&threadQueue),
                          _timer1Hz(queue(), 1000ms, [](int id)
                                    {
                                         getInstance().postEvent(EventSystem, SysSoftwareTimer, 0, (uint32_t)xTimer);
-                                   }),
+                                   })
 #endif
-                         _handlerMap()
 {
     _handlerMap = {
         __EVENT_MAP(CLASSNAME, EventSystem),
@@ -79,27 +81,9 @@ void CLASSNAME::start(void *ctx)
     auto core = os::getRunningCore();
     auto prio = os::getPriority();
     auto freeHeapSize = os::getFreeHeapSize();
-#if defined ARDUINO
-    LOG_TRACE("core", core, ", priority=", prio, ", free heap size=", freeHeapSize);
-#else
     APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
-#endif
-// #if defined ARDUPROF_FREERTOS 
-// #if defined ARDUINO_ARCH_RP2040
-//     LOG_TRACE("core", get_core_num(), ", uxTaskPriorityGet(NULL)=", uxTaskPriorityGet(NULL));
-// #elif defined ARDUINO_ARCH_ESP32
-// // #elif defined ARDUPROF_FREERTOS && defined ESP_PLATFORM
-//     LOG_TRACE("on core ", xPortGetCoreID(), ", xPortGetFreeHeapSize()=", xPortGetFreeHeapSize());
-// #else    
-//     LOG_TRACE("");
-// #endif
-// #elif defined ARDUPROF_MBED
-//     LOG_TRACE("Mbed OS thread started");
-// #endif
 
     MessageBus::start(ctx);
-
-    // LOG_DEBUG("uxTaskPriorityGet(NULL)=", uxTaskPriorityGet(NULL));
 
     _timer1Hz.start();
     // _timer1Hz.stop();
@@ -116,7 +100,7 @@ void CLASSNAME::onMessage(const Message &msg)
     }
     else
     {
-        LOG_TRACE("Unsupported event=", msg.event, ", iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "%s: Unsupported event=%d, iParam=%d, uParam=%d, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
     }
 }
 
@@ -134,7 +118,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
     //     handlerButtonClick(msg);
     //     break;
     default:
-        LOG_TRACE("unsupported SystemTriggerSource=", src);
+        APP_LOGW(TAG, "%s: unsupported SystemTriggerSource=%d", __func__, src);
         break;
     }
 }
@@ -142,17 +126,17 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
 // define EventNull handler
 __EVENT_FUNC_DEFINITION(CLASSNAME, EventNull, msg) // void CLASSNAME::handlerEventNull(const Message &msg)
 {
-    LOG_TRACE("EventNull(", msg.event, "), iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+    APP_LOGD(TAG, "%s: EventNull(%d), iParam=%d, uParam=%u, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
 }
 /////////////////////////////////////////////////////////////////////////////
 void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
 {
     if (xTimer == _timer1Hz.timer())
     {
-        LOG_TRACE("_timer1Hz");
+        APP_LOGV(TAG, "%s: _timer1Hz", __func__);
     }
     else
     {
-        LOG_WARN("unsupported timer handle=(hex)", DebugLogBase::HEX, (uint32_t)(xTimer));
+        APP_LOGW(TAG, "%s: unsupported timer handle=%p", __func__, xTimer);
     }
 }

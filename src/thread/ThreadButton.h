@@ -49,7 +49,7 @@ public:
 
 protected:
     typedef void (CLASSNAME::*handlerFunc)(const Message &);
-    std::map<int16_t, handlerFunc> _handlerMap;
+    std::map<int16_t, handlerFunc> _handlerMap{};
 
 private:
     ButtonBoot _buttonBoot;

@@ -23,6 +23,8 @@
 #include "../util/os.h"
 #include "../pins.h"
 
+#include "../AppLog.h"
+static const char *TAG = STR(CLASSNAME);
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -413,11 +415,7 @@ void CLASSNAME::start(void *ctx)
     auto core = os::getRunningCore();
     auto prio = os::getPriority();
     auto freeHeapSize = os::getFreeHeapSize();
-#if defined ARDUINO
-    LOG_TRACE("core", core, ", priority=", prio, ", free heap size=", freeHeapSize);
-#else
     APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
-#endif 
 
     ThreadBase::start(ctx);
 
@@ -486,10 +484,7 @@ CLASSNAME::CLASSNAME() :
                                         getInstance().postEvent(EventSystem, SysSoftwareTimer, 0, (uint32_t)xTimer);
                                    }),
 #endif
-                         _oled(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET),
-                         //  _buttonFac(queue()),
-                         //  _debounceTimer(queue(), EventSystem, SysSoftwareTimer),
-                         _handlerMap()
+                         _oled(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET)
 {
     _handlerMap = {
         __EVENT_MAP(CLASSNAME, EventApp),
@@ -503,11 +498,7 @@ void CLASSNAME::setup(void)
     auto core = os::getRunningCore();
     auto prio = os::getPriority();
     auto freeHeapSize = os::getFreeHeapSize();
-#if defined ARDUINO
-    LOG_TRACE("core", core, ", priority=", prio, ", free heap size=", freeHeapSize);
-#else
     APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
-#endif 
 
     ThreadBase::setup();
     
@@ -586,7 +577,7 @@ void CLASSNAME::onMessage(const Message &msg)
     }
     else
     {
-        LOG_TRACE("Unsupported event=", msg.event, ", iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "Unsupported event=%d, iParam=%d, uParam=%d, lParam=%lu", msg.event, msg.iParam, msg.uParam, msg.lParam);
     }
 }
 
@@ -597,8 +588,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventApp, msg) // void CLASSNAME::handlerEven
     switch (src)
     {
     default:
-        // DBGLOG(Debug, "Unsupported src=%d, uParam=%u, lParam=%lu", src, msg.uParam, msg.lParam);
-        LOG_TRACE("Unsupported src=", src, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "%s: Unsupported src=%d, uParam=%u, lParam=%lu", __func__, src, msg.uParam, msg.lParam);
         break;
     }
 }
@@ -633,7 +623,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
     //     break;
     // }
     default:
-        LOG_TRACE("unsupported SystemTriggerSource=", src);
+        APP_LOGW(TAG, "%s: unsupported SystemTriggerSource=%d", __func__, src);
         break;
     }
 }
@@ -641,7 +631,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
 // define EventNull handler
 __EVENT_FUNC_DEFINITION(CLASSNAME, EventNull, msg) // void CLASSNAME::handlerEventNull(const Message &msg)
 {
-    LOG_TRACE("EventNull(", msg.event, "), iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+    APP_LOGD(TAG, "%s: EventNull(%d), iParam=%d, uParam=%u, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
 }
 /////////////////////////////////////////////////////////////////////////////
 void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
@@ -654,17 +644,18 @@ void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
     // else
     if (xTimer == _timer1Hz.timer())
     {
-        // LOG_TRACE("_timer1Hz");
+        APP_LOGV(TAG, "%s: _timer1Hz", __func__);
 
         static uint16_t percentage = 0;
         updateProgressBar(percentage++);
+        percentage = percentage >= 100? 0 : percentage+9;
 
         // auto ctx = reinterpret_cast<AppContext *>(context());
         // postEvent(ctx->queueMain, EventNull);
     }
     else
     {
-        LOG_WARN("unsupported timer handle=(hex)", DebugLogBase::HEX, (uint32_t)(xTimer));
+        APP_LOGW(TAG, "%s: unsupported timer handle=%p", __func__, xTimer);
     }
 }
 
@@ -689,7 +680,7 @@ bool CLASSNAME::initOled(void)
     // SSD1306_SWITCHCAPVCC = generate display voltage from 3.3V internally
     if(!_oled.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS))
     {
-        LOG_ERROR("init OLED failed");
+        APP_LOGE(TAG, "%s: init OLED failed", __func__);
         return false;
     }
 
@@ -707,7 +698,7 @@ bool CLASSNAME::initOled(void)
 
 void CLASSNAME::updateCpuLoad(int16_t cpu, int32_t load)
 {
-    LOG_TRACE("cpu=", cpu, ",load=", load, "%");
+    APP_LOGV(TAG, "%s: cpu=%d, load=%ld", __func__, cpu, load);
 
     char sBuf[32];
     if(load >= 0)

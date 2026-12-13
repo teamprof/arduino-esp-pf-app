@@ -31,11 +31,8 @@
 
 #ifdef RUN_PROFILER
 
-#if defined ARDUINO
-#else
-#include "./AppLog.h"
+#include "../AppLog.h"
 static const char *TAG = "pf";
-#endif
 
 
 typedef struct {
@@ -130,11 +127,7 @@ void CLASSNAME::run(void *pvParameters)
     uxArraySize = uxTaskGetNumberOfTasks() + 8;
     if(uxArraySize >= MAX_TASK_NUMBER)
     {
-#if defined ARDUINO
-        LOG_TRACE("Adjust MAX_TASK_NUMBER to bigger than ", uxArraySize, "+ 8");
-#else
         APP_LOGE(TAG, "Adjust MAX_TASK_NUMBER to bigger than %d + 8", uxArraySize);
-#endif
         isDone = true;
     }
 
@@ -160,19 +153,11 @@ void CLASSNAME::run(void *pvParameters)
             int32_t idle0_percentage = -1;
             int32_t idle1_percentage = -1;
 
-#if defined ARDUINO
-            LOG_TRACE("=========================================================");
-            LOG_TRACE("FreeRTOS ", tskKERNEL_VERSION_NUMBER, " CPU Usage Monitor:", configNUMBER_OF_CORES);
-            LOG_TRACE("=========================================================");
-            LOG_TRACE("Task Name       CPU Share (%)");
-            LOG_TRACE("---------------------------------------------------------");
-#else
             APP_LOGI(TAG, "=========================================================");
             APP_LOGI(TAG, "FreeRTOS %s CPU Usage Monitor: %d core(s)", tskKERNEL_VERSION_NUMBER, configNUMBER_OF_CORES);
             APP_LOGI(TAG, "=========================================================");
             APP_LOGI(TAG, "Task Name       CPU Share (%%)");
             APP_LOGI(TAG, "---------------------------------------------------------");
-#endif
 
             for (UBaseType_t x = 0; x < uxArraySize; x++) {
                 uint32_t ulDeltaTaskTime = 0;
@@ -193,14 +178,7 @@ void CLASSNAME::run(void *pvParameters)
 
                 uint32_t ulStatsAsPercentage = (uint32_t)(((uint64_t)ulDeltaTaskTime * 100) / ulDeltaTotalTime);
                 // uint32_t ulStatsAsPercentage = (ulDeltaTaskTime * 100) / ulDeltaTotalTime;
-#if defined ARDUINO
-                char sBuf[128];
-                snprintf(sBuf, sizeof(sBuf), "%-20s %-15lu", pxTaskStatusArray[x].pcTaskName, ulStatsAsPercentage);
-                LOG_TRACE(sBuf);
-                // LOG_TRACE(pxTaskStatusArray[x].pcTaskName, "\t", ulStatsAsPercentage);
-#else
                 APP_LOGI(TAG, "%-20s %-15lu", pxTaskStatusArray[x].pcTaskName, ulStatsAsPercentage);
-#endif
 
 #if SOC_CPU_CORES_NUM > 1
                 bool is_idle0 = (strcmp(pxTaskStatusArray[x].pcTaskName, "IDLE0") == 0);
@@ -216,12 +194,7 @@ void CLASSNAME::run(void *pvParameters)
                     idle1_percentage = ulStatsAsPercentage;
                 }
             }
-#if defined ARDUINO
-            LOG_TRACE("=========================================================");
-#else
             APP_LOGI(TAG, "=========================================================");
-#endif
-
 
             if(idle0_percentage >= 0)
             {
@@ -230,11 +203,7 @@ void CLASSNAME::run(void *pvParameters)
                     ctx.threadApp->postEvent(EventSystem, SysCpuLoad, 0, 100-idle0_percentage);
                 }
 
-// #if defined ARDUINO
-//                 LOG_TRACE("IDLE0: ", idle0_percentage, "%");
-// #else
-//                 APP_LOGD(TAG, "IDLE0: %d%%", idle0_percentage);
-// #endif
+                // APP_LOGD(TAG, "IDLE0: %d%%", idle0_percentage);
             }
 
 
@@ -246,11 +215,7 @@ void CLASSNAME::run(void *pvParameters)
                     ctx.threadApp->postEvent(EventSystem, SysCpuLoad, 1, 100-idle1_percentage);
                 }
 
-// #if defined ARDUINO
-//                 LOG_TRACE("IDLE1: ", idle1_percentage, "%");
-// #else
 //                 APP_LOGD(TAG, "IDLE1: %d%%", idle1_percentage);
-// #endif
             }
 #endif
 

@@ -23,6 +23,8 @@
 #include "../ArduProfApp.h"
 #include "../AppVersion.h"
 
+#include "../AppLog.h"
+static const char *TAG = STR(chip_info);
 
 #if defined ARDUINO 
 // #if defined ARDUINO_ARCH_ESP32
@@ -30,16 +32,16 @@
 // #include "esp_log.h"
 
 #elif defined ARDUPROF_PICO_C
-#define LOG_LOCAL_LEVEL APP_LOG_VERBOSE
-#include "../AppLog.h"
-static const char *TAG = STR(chip_info);
+// #define LOG_LOCAL_LEVEL APP_LOG_VERBOSE
+// #include "../AppLog.h"
+// static const char *TAG = STR(chip_info);
 
 #elif defined ESP_PLATFORM
 #include "esp_system.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
-#include "../AppLog.h"
-static const char *TAG = STR(chip_info);
+// #include "../AppLog.h"
+// static const char *TAG = STR(chip_info);
 
 #endif
 
@@ -49,18 +51,39 @@ namespace chip {
     void printInfo(void)
     {
 #ifdef ARDUINO
-        PRINTLN("===============================================================================");
-        PRINTLN("App Firmware version=", AppVersion::getFirmwareVersionString());
+        APP_LOGI(TAG, "===============================================================================");
+        APP_LOGI(TAG, "App Firmware version=%s", AppVersion::getFirmwareVersionString());
     #if defined ARDUINO_ARCH_RP2040
-        PRINTLN("rp2040_chip_version():", rp2040_chip_version(), ", rp2040_rom_version():", rp2040_rom_version(),
-                "\r\nPSRAM total size:", rp2040.getPSRAMSize(),
-                "\r\ntotal heap:", rp2040.getTotalHeap(), ", free heap:", rp2040.getFreeHeap());
+        APP_LOGI(TAG, "rp2040_chip_version():%d, rp2040_rom_version():%d"
+                "\r\nPSRAM total size:%d"
+                "\r\ntotal heap:%d, free heap:%d", 
+                rp2040_chip_version(), rp2040_rom_version(), rp2040.getPSRAMSize(), 
+                rp2040.getTotalHeap(), rp2040.getFreeHeap()
+            );
     #elif defined ARDUINO_ARCH_ESP32
-        PRINTLN("ESP.getChipModel()=", ESP.getChipModel(), ", getChipRevision()=", ESP.getChipRevision(), ", getFlashChipSize()=", ESP.getFlashChipSize(),
-                "\r\nNumber of cores=", ESP.getChipCores(), ", SDK version=", ESP.getSdkVersion(),
-                "\r\nPSRAM total size=", ESP.getPsramSize(), " bytes, PSRAM free size=", ESP.getFreePsram(), " bytes");
+        APP_LOGI(TAG, "ESP.getChipModel()=%s, getChipRevision()=%d, getFlashChipSize()=%lu"
+                "\r\nNumber of cores=%d, SDK version=%s"
+                "\r\nPSRAM total size=%lu bytes, PSRAM free size=%lu bytes",
+            ESP.getChipModel(), ESP.getChipRevision(), ESP.getFlashChipSize(), ESP.getChipCores(), ESP.getSdkVersion(), 
+            ESP.getPsramSize(), ESP.getFreePsram()
+            );
     #endif
-        PRINTLN("===============================================================================");
+    //     PRINTLN("===============================================================================");
+
+        APP_LOGI(TAG, "===============================================================================");
+
+    //     PRINTLN("===============================================================================");
+    //     PRINTLN("App Firmware version=", AppVersion::getFirmwareVersionString());
+    // #if defined ARDUINO_ARCH_RP2040
+    //     PRINTLN("rp2040_chip_version():", rp2040_chip_version(), ", rp2040_rom_version():", rp2040_rom_version(),
+    //             "\r\nPSRAM total size:", rp2040.getPSRAMSize(),
+    //             "\r\ntotal heap:", rp2040.getTotalHeap(), ", free heap:", rp2040.getFreeHeap());
+    // #elif defined ARDUINO_ARCH_ESP32
+    //     PRINTLN("ESP.getChipModel()=", ESP.getChipModel(), ", getChipRevision()=", ESP.getChipRevision(), ", getFlashChipSize()=", ESP.getFlashChipSize(),
+    //             "\r\nNumber of cores=", ESP.getChipCores(), ", SDK version=", ESP.getSdkVersion(),
+    //             "\r\nPSRAM total size=", ESP.getPsramSize(), " bytes, PSRAM free size=", ESP.getFreePsram(), " bytes");
+    // #endif
+    //     PRINTLN("===============================================================================");
 
 #elif defined ARDUPROF_PICO_C
         #if PICO_RP2350

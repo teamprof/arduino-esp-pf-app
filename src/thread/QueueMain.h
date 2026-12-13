@@ -41,11 +41,9 @@ public:
     virtual void start(void *);
     virtual void onMessage(const Message &msg) override;
 
-    static void printChipInfo(void);
-
 protected:
     typedef void (CLASSNAME::*funcPtr)(const Message &);
-    std::map<int16_t, funcPtr> _handlerMap;
+    std::map<int16_t, funcPtr> _handlerMap{};
 
 private:
     NAMESPACE::PeriodicTimer _timer1Hz;

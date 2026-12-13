@@ -21,6 +21,9 @@
 #include "../AppContext.h"
 #include "../util/os.h"
 
+#include "../AppLog.h"
+static const char *TAG = STR(CLASSNAME);
+
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 #if defined ARDUPROF_FREERTOS
@@ -66,22 +69,7 @@ void CLASSNAME::start(void *ctx)
     auto core = os::getRunningCore();
     auto prio = os::getPriority();
     auto freeHeapSize = os::getFreeHeapSize();
-#if defined ARDUINO
-    LOG_TRACE("core", core, ", priority=", prio, ", free heap size=", freeHeapSize);
-#else
     APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
-#endif 
-// #if defined ARDUPROF_FREERTOS 
-// #if defined ARDUINO_ARCH_RP2040
-//     LOG_TRACE("core", get_core_num(), ", uxTaskPriorityGet(NULL)=", uxTaskPriorityGet(NULL));
-// #elif defined ARDUINO_ARCH_ESP32
-//     LOG_TRACE("on core ", xPortGetCoreID(), ", xPortGetFreeHeapSize()=", xPortGetFreeHeapSize());
-// #else    
-//     LOG_TRACE("");
-// #endif
-// #elif defined ARDUPROF_MBED
-//     LOG_TRACE("Mbed OS thread started");
-// #endif
 
     ThreadBase::start(ctx);
 
@@ -141,23 +129,19 @@ CLASSNAME::CLASSNAME() :
                         _timer1Hz("Timer 1Hz", pdMS_TO_TICKS(1000),
                             [](TimerHandle_t xTimer) {
                                 getInstance().postEvent(EventSystem, SysSoftwareTimer, 0, (uint32_t)xTimer);
-                            }),
+                            })
 #elif defined ARDUPROF_MBED && defined ARDUINO_ARCH_MBED_RP2040
                          ardumbedos::ThreadBase(&threadQueue),
                         //  ardumbedos::ThreadBase(THREAD_QUEUE_SIZE),  // threadQueue is dynamically allocate from heap
                          _timer1Hz(queue(), 1000ms, [](int id)
                                    {
                                         getInstance().postEvent(EventSystem, SysSoftwareTimer, 0, (uint32_t)xTimer);
-                                   }),
-#endif
-#if defined LED_BUILTIN
-                         _ledBuildin(),
+                                   })
 #endif
                          //  _buttonTrig(queue()),
                          //  _buttonMode(queue()),
                          //  _buttonFac(queue()),
                          //  _debounceTimer(queue(), EventSystem, SysSoftwareTimer),
-                         _handlerMap()
 {
     _handlerMap = {
         __EVENT_MAP(CLASSNAME, EventApp),
@@ -172,11 +156,7 @@ void CLASSNAME::setup(void)
     auto core = os::getRunningCore();
     auto prio = os::getPriority();
     auto freeHeapSize = os::getFreeHeapSize();
-#if defined ARDUINO
-    LOG_TRACE("core", core, ", priority=", prio, ", free heap size=", freeHeapSize);
-#else
     APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
-#endif 
 
     ThreadBase::setup();
 
@@ -208,7 +188,7 @@ void CLASSNAME::onMessage(const Message &msg)
     }
     else
     {
-        LOG_TRACE("Unsupported event=", msg.event, ", iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "%s: Unsupported event=%d, iParam=%d, uParam=%d, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
     }
 }
 
@@ -219,15 +199,14 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventApp, msg) // void CLASSNAME::handlerEven
     switch (src)
     {
     default:
-        // DBGLOG(Debug, "Unsupported src=%d, uParam=%u, lParam=%lu", src, msg.uParam, msg.lParam);
-        LOG_TRACE("Unsupported src=", src, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "%s: Unsupported src=%d, uParam=%u, lParam=%lu", __func__, src, msg.uParam, msg.lParam);
         break;
     }
 }
 
 __EVENT_FUNC_DEFINITION(CLASSNAME, EventGpioISR, msg) // void CLASSNAME::handlerEventGpioISR(const Message &msg)
 {
-    LOG_TRACE("EventGpioISR(", msg.event, "), iParam = ", msg.iParam, ", uParam = ", msg.uParam, ", lParam = ", msg.lParam);
+    APP_LOGD(TAG, "%s: EventGpioISR(%d) iParam = %d, uParam=%u, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
 
     //     uint8_t pin = msg.iParam;
     //     uint8_t value = msg.uParam;
@@ -285,7 +264,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
     //     break;
     // }
     default:
-        LOG_TRACE("unsupported SystemTriggerSource=", src);
+        APP_LOGW(TAG, "%s: unsupported SystemTriggerSource=%d", __func__, src);
         break;
     }
 }
@@ -293,7 +272,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
 // define EventNull handler
 __EVENT_FUNC_DEFINITION(CLASSNAME, EventNull, msg) // void CLASSNAME::handlerEventNull(const Message &msg)
 {
-    LOG_TRACE("EventNull(", msg.event, "), iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+    APP_LOGD(TAG, "%s: EventNull(%d), iParam=%d, uParam=%u, lParam=%lu", __func__, msg.event, msg.iParam, msg.uParam, msg.lParam);
 }
 /////////////////////////////////////////////////////////////////////////////
 void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
@@ -306,7 +285,7 @@ void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
     // else
     if (xTimer == _timer1Hz.timer())
     {
-        LOG_TRACE("_timer1Hz");
+        APP_LOGV(TAG, "%s: _timer1Hz", __func__);
 #if defined LED_BUILTIN
         _ledBuildin.toggle();
 #endif
@@ -327,7 +306,7 @@ void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer)
     }
     else
     {
-        LOG_WARN("unsupported timer handle=(hex)", DebugLogBase::HEX, (uint32_t)(xTimer));
+        APP_LOGW(TAG, "%s: unsupported timer handle=%p", __func__, xTimer);
     }
 }
 

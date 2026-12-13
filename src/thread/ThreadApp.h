@@ -46,13 +46,13 @@ public:
 
 protected:
     typedef void (CLASSNAME::*handlerFunc)(const Message &);
-    std::map<int16_t, handlerFunc> _handlerMap;
+    std::map<int16_t, handlerFunc> _handlerMap{};
 
 private:
     NAMESPACE::PeriodicTimer _timer1Hz;
 
 #if defined LED_BUILTIN
-    LedBuildin _ledBuildin;
+    LedBuildin _ledBuildin{};
 #endif
     // ButtonTrig _buttonTrig;
     // ButtonMode _buttonMode;

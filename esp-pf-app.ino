@@ -35,6 +35,9 @@ For ESP32/ESP32C3/ESP32S3, please use the following settings in Arduino IDE:
 #include "./src/thread/TaskProfiler.h"
 #include "./src/util/chip_info.h"
 
+#include "./src/AppLog.h"
+static const char *TAG = "main";
+
 ///////////////////////////////////////////////////////////////////////////////
 static void initGlobalVar(void)
 {
@@ -47,21 +50,21 @@ static void startTasks(void)
     {
         static_cast<QueueMain *>(ctx.queueMain)->start(&ctx);
     } else {
-        LOG_DEBUG("ctx.queueMain is NULL");
+        APP_LOGD(TAG, "%s: ctx.queueMain is NULL", __func__);
     }
 
     if (ctx.threadApp)
     {
         ctx.threadApp->start(&ctx);
     } else {
-        LOG_DEBUG("ctx.threadApp is NULL");
+        APP_LOGD(TAG, "%s: ctx.threadApp is NULL", __func__);
     }
 
     if (ctx.threadGui)
     {
         ctx.threadGui->start(&ctx);
     } else {
-        LOG_DEBUG("ctx.threadGui is NULL");
+        APP_LOGD(TAG, "%s: ctx.threadGui is NULL", __func__);
     }
 
     if (ctx.threadButton) 
@@ -70,7 +73,7 @@ static void startTasks(void)
     } 
     else 
     {
-        LOG_DEBUG("ctx.threadButton is NULL");
+        APP_LOGD(TAG, "%s: ctx.threadButton is NULL", __func__);
     }
 
     TaskProfiler::start();
@@ -95,23 +98,17 @@ static void initDebugPort(void)
     delay(500);
 
     /////////////////////////////////////////////////////////////////////////////
-    // set log output to serial port, and init log params such as log_level
-    LOG_SET_LEVEL(DefaultLogLevel);
-    // LOG_SET_LEVEL(DebugLogLevel::LVL_TRACE); // enable debug log
-    // LOG_SET_LEVEL(DebugLogLevel::LVL_NONE);  // disable debug log
-    LOG_SET_DELIMITER("");
+    wl_log_init();
     /////////////////////////////////////////////////////////////////////////////
 
     if (isCDC)
     {
-        LOG_ATTACH_SERIAL(Serial);
-        LOG_TRACE("set debug port to USB/CDC");
+        APP_LOGD(TAG, "%s: set debug port to USB/CDC", __func__);
     }
     else
     {
         Serial1.begin(115200);
-        LOG_ATTACH_SERIAL(Serial1);
-        LOG_TRACE("set debug port to UART0");
+        APP_LOGD(TAG, "%s: set debug port to UART0", __func__);
     }
 }
 
@@ -137,6 +134,6 @@ void loop()
     delay(100); // delay 0.1s
 
     // static int count = 0;
-    // LOG_TRACE("count=", count++);
+    // APP_LOGD(TAG("count=%d", count++);
     // delay(1000);    // delay 1s
 }

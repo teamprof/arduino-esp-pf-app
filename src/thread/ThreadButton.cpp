@@ -20,6 +20,10 @@
  */
 #include "./ThreadButton.h"
 #include "../AppContext.h"
+#include "../util/os.h"
+
+#include "../AppLog.h"
+static const char *TAG = STR(CLASSNAME);
 
 ////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -64,13 +68,10 @@ static StaticTask_t xTaskBuffer;
 ///////////////////////////////////////////////////////////////////////
 void CLASSNAME::start(void *ctx) 
 {
-#if defined ARDUINO_ARCH_RP2040
-    LOG_TRACE("core", get_core_num(), ", uxTaskPriorityGet(NULL)=", uxTaskPriorityGet(NULL));
-#elif defined ARDUINO_ARCH_ESP32
-    LOG_TRACE("on core ", xPortGetCoreID(), ", xPortGetFreeHeapSize()=", xPortGetFreeHeapSize());
-#else    
-    LOG_TRACE("");
-#endif
+    auto core = os::getRunningCore();
+    auto prio = os::getPriority();
+    auto freeHeapSize = os::getFreeHeapSize();
+    APP_LOGD(TAG, "%s: core %d, priority=%d, free heap size=%lu", __func__, core, prio, freeHeapSize);
 
     configASSERT(ctx);
     _context = ctx;
@@ -136,8 +137,7 @@ CLASSNAME::CLASSNAME() :
                 }),
 #endif
        _buttonBoot(queue()),
-       _debounceTimer(queue(), EventSystem, SysSoftwareTimer),
-      _handlerMap() 
+       _debounceTimer(queue(), EventSystem, SysSoftwareTimer)
 {
   _handlerMap = {
       __EVENT_MAP(CLASSNAME, EventSystem),
@@ -167,7 +167,7 @@ void CLASSNAME::onMessage(const Message &msg) {
     if (func) {
         (this->*func)(msg);
     } else {
-        LOG_TRACE("Unsupported event=", msg.event, ", iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+        APP_LOGW(TAG, "Unsupported event=%d, iParam=%d, uParam=%d, lParam=%lu", msg.event, msg.iParam, msg.uParam, msg.lParam);
     }
 }
 
@@ -187,7 +187,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventGpioISR, msg) // void CLASSNAME::handler
     }
     else
     {
-        LOG_TRACE("unsupported button: GPIO", pin);
+        APP_LOGW(TAG, "unsupported button: GPIO%d", pin);
     }
 }
 
@@ -215,7 +215,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
         break;
     }
     default:
-        LOG_TRACE("unsupported SystemTriggerSource=", src);
+        APP_LOGW(TAG, "unsupported SystemTriggerSource=%d", src);
         break;
     }
 }
@@ -223,7 +223,7 @@ __EVENT_FUNC_DEFINITION(CLASSNAME, EventSystem, msg) // void CLASSNAME::handlerE
 // define EventNull handler
 __EVENT_FUNC_DEFINITION(CLASSNAME, EventNull, msg) // void CLASSNAME::handlerEventNull(const Message &msg)
 {
-    LOG_TRACE("EventNull(", msg.event, "), iParam=", msg.iParam, ", uParam=", msg.uParam, ", lParam=", msg.lParam);
+    APP_LOGD(TAG, "EventNull(%d), iParam=%d, uParam=%u, lParam=%lu", msg.event, msg.iParam, msg.uParam, msg.lParam);
 }
 /////////////////////////////////////////////////////////////////////////////
 void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer) {
@@ -248,7 +248,7 @@ void CLASSNAME::handlerSoftwareTimer(TimerHandle_t xTimer) {
 #endif
     else 
     {
-        LOG_WARN("unsupported timer handle=(hex)", DebugLogBase::HEX, (uint32_t)(xTimer));
+        APP_LOGW(TAG, "unsupported timer handle=%p", xTimer);
     }
 }
 
@@ -258,14 +258,14 @@ void CLASSNAME::handlerButtonClick(const Message &msg)
     // LOG_TRACE("pin =", pin);
     if (pin == _buttonBoot.getPin())
     {
-        LOG_TRACE("ButtonClick: _buttonBoot");
+        APP_LOGV(TAG, "ButtonClick: _buttonBoot");
         auto ctx = reinterpret_cast<AppContext *>(context());
         auto dst = ctx->queueMain;
         postEvent(dst, EventApp, AppButton, SysButtonClick, pin);
     }
     else
     {
-        LOG_TRACE("SysButtonClick: unsupported pin=", pin);
+        APP_LOGW(TAG, "SysButtonClick: unsupported pin=%d", pin);
     }
 }
 void CLASSNAME::handlerButtonDoubleClick(const Message &msg)
@@ -273,14 +273,14 @@ void CLASSNAME::handlerButtonDoubleClick(const Message &msg)
     int16_t pin = msg.uParam;
     if (pin == _buttonBoot.getPin())
     {
-        LOG_TRACE("SysButtonDoubleClick: _buttonBoot");
+        APP_LOGV(TAG, "SysButtonDoubleClick: _buttonBoot");
         auto ctx = reinterpret_cast<AppContext *>(context());
         auto dst = ctx->queueMain;
         postEvent(dst, EventApp, AppButton, SysButtonDoubleClick, pin);
     }
     else
     {
-        LOG_TRACE("SysButtonDoubleClick: unsupported pin=", pin);
+        APP_LOGW(TAG, "SysButtonDoubleClick: unsupported pin=%d", pin);
     }
 }
 void CLASSNAME::handlerButtonLongPress(const Message &msg)
@@ -288,14 +288,14 @@ void CLASSNAME::handlerButtonLongPress(const Message &msg)
     int16_t pin = msg.uParam;
     if (pin == _buttonBoot.getPin())
     {
-        LOG_TRACE("SysButtonLongPress: _buttonBoot");
+        APP_LOGV(TAG, "SysButtonLongPress: _buttonBoot");
         auto ctx = reinterpret_cast<AppContext *>(context());
         auto dst = ctx->queueMain;
         postEvent(dst, EventApp, AppButton, SysButtonLongPress, pin);
     }
     else
     {
-        LOG_TRACE("SysButtonLongPress: unsupported pin=", pin);
+        APP_LOGW(TAG, "SysButtonLongPress: unsupported pin=%d", pin);
     }
 }
 
