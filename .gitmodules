@@ -1,0 +1,3 @@
+[submodule "lib/arduprof"]
+	path = lib/arduprof
+	url = https://github.com/teamprof/arduprof.git
